@@ -8332,9 +8332,14 @@ function renderSiteWalkdownTab() {
                 </div>
             `;
         } else {
+            const cmsCandCount = getOfficialCmsMatchesForFinding(item).length;
+            const matchBtnStyle = cmsCandCount > 0
+                ? 'padding: 3px 8px; font-size: 0.72rem; font-weight: 700; border: 1px solid #0284c7; background: #e0f2fe; color: #0369a1; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap;'
+                : 'padding: 3px 8px; font-size: 0.72rem; font-weight: 600; border: 1px dashed #f59e0b; background: rgba(245, 158, 11, 0.1); color: #b45309; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap;';
+            const matchLabel = cmsCandCount > 0 ? `🔍 Match CMS (${cmsCandCount})` : `🔍 Check CMS`;
             cmsPunchNoCell = `
-                <button type="button" class="btn-sw-match-row" data-id="${item.id}" style="padding: 2px 8px; font-size: 0.72rem; font-weight: 600; border: 1px dashed #f59e0b; background: rgba(245, 158, 11, 0.1); color: #d97706; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem;">
-                    🔍 Match CMS
+                <button type="button" class="btn-sw-match-row" data-id="${item.id}" style="${matchBtnStyle}" title="Check & link official CMS punch for this Tag">
+                    ${matchLabel}
                 </button>
             `;
         }
@@ -8343,6 +8348,10 @@ function renderSiteWalkdownTab() {
         const openStr = formatDateDisplay(item.openDate);
         const closeStr = formatDateDisplay(item.closeDate);
         const expStr = formatDateDisplay(item.expDate);
+        const rowBgHex = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+        const toggleBtnHtml = isClosed
+            ? `<button type="button" class="btn-sw-toggle-close" data-id="${item.id}" style="padding: 3px 7px; font-size: 0.72rem; font-weight: 700; border: 1px solid #f59e0b; background: #fef3c7; color: #b45309; border-radius: 4px; cursor: pointer; margin-right: 3px;" title="Reopen this finding">↩️ Open</button>`
+            : `<button type="button" class="btn-sw-toggle-close" data-id="${item.id}" style="padding: 3px 7px; font-size: 0.72rem; font-weight: 700; border: 1px solid #10b981; background: #dcfce7; color: #15803d; border-radius: 4px; cursor: pointer; margin-right: 3px;" title="Mark Closed internally (sets today as Closed Date)">✅ Close</button>`;
 
         tr.innerHTML = `
             <td style="text-align: center; color: #64748b; font-size: 0.8rem; font-weight: 600;">${idx + 1}</td>
@@ -8365,7 +8374,8 @@ function renderSiteWalkdownTab() {
             <td style="text-align: center; color: #334155; font-size: 0.78rem; font-family: Consolas, monospace; font-weight: 600;">${openStr}</td>
             <td style="text-align: center; color: #334155; font-size: 0.78rem; font-family: Consolas, monospace; font-weight: 600;">${closeStr}</td>
             <td style="text-align: center; color: #334155; font-size: 0.78rem; font-family: Consolas, monospace; font-weight: 600;">${expStr}</td>
-            <td style="text-align: center; white-space: nowrap;">
+            <td class="sw-sticky-actions" style="text-align: center; white-space: nowrap; background: ${rowBgHex};">
+                ${toggleBtnHtml}
                 <button type="button" class="btn-sw-edit" data-id="${item.id}" style="padding: 3px 6px; font-size: 0.75rem; border: 1px solid #cbd5e1; background: #fff; color: #0284c7; border-radius: 4px; cursor: pointer; margin-right: 3px;" title="Edit Finding">✏️</button>
                 <button type="button" class="btn-sw-delete" data-id="${item.id}" style="padding: 3px 6px; font-size: 0.75rem; border: 1px solid #cbd5e1; background: #fff; color: #ef4444; border-radius: 4px; cursor: pointer;" title="Delete Finding">🗑️</button>
             </td>
@@ -8375,6 +8385,35 @@ function renderSiteWalkdownTab() {
     });
 
     // Wire up row buttons
+    tbody.querySelectorAll('.btn-sw-toggle-close').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const id = e.currentTarget.dataset.id;
+            const item = siteWalkdownPunches.find(x => x.id === id);
+            if (!item) return;
+            const isCurrentlyClosed = item.status === 'CLOSED';
+            if (isCurrentlyClosed) {
+                item.status = 'OPEN';
+                item.cmsStatus = item.officialCmsPunchNo ? 'IN_CMS' : 'PENDING_CMS';
+                item.closeDate = '';
+            } else {
+                item.status = 'CLOSED';
+                item.cmsStatus = 'CLOSED';
+                if (!item.closeDate) item.closeDate = new Date().toISOString().slice(0, 10);
+            }
+            saveSiteWalkdownPunchesToStorage();
+            recalculateMasterCounts();
+            renderSiteWalkdownTab();
+            const gd = window.GLOBAL_MC_DATA;
+            if (gd) {
+                if (gd.matrix) renderMatrix(gd.matrix);
+                if (gd.mcData && gd.dashGroups) renderDashboardWidgets(gd.mcData, gd.dashGroups);
+                if (gd.mcData && gd.sumItr) renderSummaryWidgets(gd.mcData, gd.sumItr, gd.sumPunch, gd.sumDac, gd.sumCssc);
+                if (typeof renderEquipmentSummaryTable === 'function') renderEquipmentSummaryTable();
+            }
+            autoPersistCurrentData();
+        });
+    });
+
     tbody.querySelectorAll('.btn-sw-edit').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const id = e.currentTarget.dataset.id;
@@ -8721,7 +8760,83 @@ function saveSitePunchFromModal() {
     autoPersistCurrentData();
 }
 
-// 6. Matcher Modal Operations
+// 6. Matcher Modal Operations & Auto-Check CMS
+function getOfficialCmsMatchesForFinding(item, customQuery = '') {
+    const gd = window.GLOBAL_MC_DATA;
+    const punchList = gd ? (gd.globalPunchList || []) : [];
+    const officialOnly = punchList.filter(p => !p.isSiteWalkdown);
+
+    if (customQuery && customQuery.trim()) {
+        const q = customQuery.trim().toLowerCase();
+        return officialOnly.filter(p =>
+            String(p.punchNo || '').toLowerCase().includes(q) ||
+            String(p.tag || '').toLowerCase().includes(q) ||
+            String(p.desc || '').toLowerCase().includes(q) ||
+            String(p.subsys || '').toLowerCase().includes(q)
+        ).slice(0, 60);
+    }
+
+    const tags = [item.tagNo, item.cmsPunchTag]
+        .map(t => String(t || '').trim().toUpperCase())
+        .filter(Boolean);
+    if (tags.length === 0) return [];
+
+    return officialOnly.filter(p => {
+        const ptag = String(p.tag || '').trim().toUpperCase();
+        if (!ptag) return false;
+        return tags.some(t => ptag === t || ptag.includes(t) || t.includes(ptag));
+    });
+}
+
+function scanAllSiteFindingsAgainstCms() {
+    const gd = window.GLOBAL_MC_DATA;
+    const officialOnly = gd ? (gd.globalPunchList || []).filter(p => !p.isSiteWalkdown) : [];
+    if (officialOnly.length === 0) {
+        alert("No official CMS punchlist data loaded yet.");
+        return;
+    }
+
+    let autoClosedCount = 0;
+    let candidateLines = [];
+    let noMatchCount = 0;
+
+    siteWalkdownPunches.forEach(item => {
+        if (item.officialCmsPunchNo) {
+            const match = officialOnly.find(p => String(p.punchNo || '').trim().toUpperCase() === String(item.officialCmsPunchNo).trim().toUpperCase());
+            if (match && String(match.status || '').toUpperCase().includes('CLOSE') && item.status !== 'CLOSED') {
+                item.status = 'CLOSED';
+                item.cmsStatus = 'CLOSED';
+                if (!item.closeDate && match.closeDate) item.closeDate = formatDateStr(match.closeDate);
+                autoClosedCount++;
+            }
+        } else if (item.status !== 'CLOSED') {
+            const cands = getOfficialCmsMatchesForFinding(item);
+            if (cands.length > 0) {
+                const sampleNos = cands.slice(0, 3).map(c => `${c.punchNo} [${c.status || 'OPEN'}]`).join(', ');
+                candidateLines.push(`• ${item.punchNo} (${item.tagNo}): tìm thấy ${cands.length} CMS punch (${sampleNos}${cands.length > 3 ? '...' : ''})`);
+            } else {
+                noMatchCount++;
+            }
+        }
+    });
+
+    if (autoClosedCount > 0) {
+        saveSiteWalkdownPunchesToStorage();
+        recalculateMasterCounts();
+        autoPersistCurrentData();
+    }
+    renderSiteWalkdownTab();
+
+    let msg = `🔍 KẾT QUẢ RÀ SOÁT VỚI CMS CHÍNH THỨC:\n\n`;
+    msg += `• Tự động cập nhật CLOSED (đã đóng trên CMS): ${autoClosedCount} mục\n`;
+    msg += `• Mục PENDING CMS tìm thấy punch khớp Tag trên CMS: ${candidateLines.length} mục\n`;
+    msg += `• Mục PENDING CMS chưa thấy nhà thầu đưa lên CMS: ${noMatchCount} mục\n`;
+    if (candidateLines.length > 0) {
+        msg += `\nCác mục có gợi ý trên CMS (hãy bấm nút "🔍 Match CMS (N)" ở dòng tương ứng để kiểm tra & Link):\n` + candidateLines.join('\n');
+    }
+    alert(msg);
+}
+
 function openSitePunchMatcherModal(sitePunchId) {
     const item = siteWalkdownPunches.find(x => x.id === sitePunchId);
     if (!item) return;
@@ -8733,65 +8848,74 @@ function openSitePunchMatcherModal(sitePunchId) {
     if (!modal || !listEl) return;
 
     if (subtitle) {
-        subtitle.innerHTML = `Linking Finding: <b style="color: #facc15;">${item.punchNo}</b> on Tag: <b style="color: #38bdf8;">${item.tagNo}</b> (${item.equipName})`;
+        subtitle.innerHTML = `Linking Finding: <b style="color: #facc15;">${item.punchNo}</b> on Tag: <b style="color: #38bdf8;">${item.tagNo}</b> (${item.equipName || '-'}) — <span style="color:#cbd5e1;">${(item.desc || '').slice(0, 70)}</span>`;
     }
 
-    const gd = window.GLOBAL_MC_DATA;
-    const punchList = gd ? (gd.globalPunchList || []) : [];
-    const cleanTag = String(item.tagNo || '').trim().toUpperCase();
-
-    // Find all CMS punches matching tag or package
-    const matches = punchList.filter(p => {
-        const ptag = String(p.tag || '').trim().toUpperCase();
-        return ptag === cleanTag || ptag.includes(cleanTag) || cleanTag.includes(ptag);
-    });
-
-    if (matches.length === 0) {
-        listEl.innerHTML = `
-            <div style="text-align: center; padding: 2rem; color: #94a3b8; background: rgba(15, 23, 42, 0.6); border-radius: 8px;">
-                <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚠️</div>
-                <div style="font-weight: 700; color: #f8fafc; font-size: 0.95rem;">No Official CMS Punches Found for Tag ${item.tagNo}</div>
-                <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">Contractor has not raised any punch with this Tag No in the current CMS file.</div>
+    const renderMatches = (customQuery = '') => {
+        const matches = getOfficialCmsMatchesForFinding(item, customQuery);
+        let searchBarHtml = `
+            <div style="display:flex; gap:0.5rem; margin-bottom:0.5rem;">
+                <input type="text" id="sw-matcher-search" value="${customQuery.replace(/"/g, '&quot;')}" placeholder="Tìm thủ công theo Punch No, Tag No, Subsystem hoặc mô tả CMS..." style="flex:1; background:#1e293b; border:1px solid #475569; color:#f8fafc; padding:0.45rem 0.75rem; border-radius:6px; font-size:0.82rem; outline:none;">
+                <button type="button" id="sw-matcher-search-btn" style="background:#0284c7; border:none; color:#fff; padding:0.45rem 0.9rem; border-radius:6px; font-size:0.8rem; font-weight:700; cursor:pointer;">🔍 Tìm</button>
+                ${customQuery ? `<button type="button" id="sw-matcher-reset-btn" style="background:#334155; border:none; color:#cbd5e1; padding:0.45rem 0.75rem; border-radius:6px; font-size:0.78rem; cursor:pointer;">Theo Tag</button>` : ''}
             </div>
         `;
-    } else {
-        let html = '';
-        matches.forEach(p => {
-            const isClosed = String(p.status || '').toUpperCase().includes('CLOSE');
-            const statusBadge = isClosed
-                ? `<span style="background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 0.72rem;">CLOSED</span>`
-                : `<span style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 0.72rem;">OPEN</span>`;
 
-            html += `
-                <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
-                    <div style="flex: 1;">
-                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
-                            <span style="font-family: Consolas, monospace; font-size: 0.95rem; font-weight: 800; color: #38bdf8;">${p.punchNo}</span>
-                            <span style="font-family: Consolas, monospace; font-size: 0.8rem; color: #94a3b8;">${p.tag}</span>
-                            ${statusBadge}
-                            <span style="font-size: 0.75rem; color: #fbbf24; font-weight: 700;">Cat ${p.cat || 'B'}</span>
-                            <span style="font-size: 0.75rem; color: #94a3b8;">• ${p.disc || ''}</span>
-                        </div>
-                        <div style="font-size: 0.82rem; color: #e2e8f0; line-height: 1.4;">${p.desc || '-'}</div>
-                    </div>
-                    <button type="button" class="btn-sw-link-cms" data-no="${p.punchNo}" data-status="${p.status || 'OPEN'}" style="background: #10b981; border: none; color: #fff; padding: 0.45rem 1rem; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem;">
-                        🔗 Link this Punch
-                    </button>
+        if (matches.length === 0) {
+            listEl.innerHTML = searchBarHtml + `
+                <div style="text-align: center; padding: 2rem; color: #94a3b8; background: rgba(15, 23, 42, 0.6); border-radius: 8px;">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚠️</div>
+                    <div style="font-weight: 700; color: #f8fafc; font-size: 0.95rem;">No Official CMS Punches Found ${customQuery ? `for "${customQuery}"` : `for Tag ${item.tagNo}`}</div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">Nhà thầu chưa đẩy punch cho Tag này lên CMS, hoặc hãy thử gõ số SubSystem / Punch No vào ô tìm kiếm phía trên.</div>
                 </div>
             `;
-        });
-        listEl.innerHTML = html;
+        } else {
+            let html = searchBarHtml;
+            matches.forEach(p => {
+                const isClosed = String(p.status || '').toUpperCase().includes('CLOSE');
+                const statusBadge = isClosed
+                    ? `<span style="background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 0.72rem;">CLOSED</span>`
+                    : `<span style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 0.72rem;">OPEN</span>`;
 
-        listEl.querySelectorAll('.btn-sw-link-cms').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const punchNo = e.currentTarget.dataset.no;
-                const pStatus = e.currentTarget.dataset.status;
-                linkCmsPunchToFinding(currentSwMatchingId, punchNo, pStatus);
-                modal.style.display = 'none';
+                html += `
+                    <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                        <div style="flex: 1;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
+                                <span style="font-family: Consolas, monospace; font-size: 0.95rem; font-weight: 800; color: #38bdf8;">${p.punchNo}</span>
+                                <span style="font-family: Consolas, monospace; font-size: 0.8rem; color: #94a3b8;">${p.tag || '-'}</span>
+                                ${statusBadge}
+                                <span style="font-size: 0.75rem; color: #fbbf24; font-weight: 700;">Cat ${p.cat || 'B'}</span>
+                                <span style="font-size: 0.75rem; color: #94a3b8;">• ${p.subsys || ''} • ${p.disc || ''}</span>
+                            </div>
+                            <div style="font-size: 0.82rem; color: #e2e8f0; line-height: 1.4;">${p.desc || '-'}</div>
+                        </div>
+                        <button type="button" class="btn-sw-link-cms" data-no="${p.punchNo}" data-status="${p.status || 'OPEN'}" style="background: #10b981; border: none; color: #fff; padding: 0.45rem 1rem; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem;">
+                            🔗 Link this Punch
+                        </button>
+                    </div>
+                `;
             });
-        });
-    }
+            listEl.innerHTML = html;
 
+            listEl.querySelectorAll('.btn-sw-link-cms').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const punchNo = e.currentTarget.dataset.no;
+                    const pStatus = e.currentTarget.dataset.status;
+                    linkCmsPunchToFinding(currentSwMatchingId, punchNo, pStatus);
+                    modal.style.display = 'none';
+                });
+            });
+        }
+
+        const sInput = document.getElementById('sw-matcher-search');
+        const sBtn = document.getElementById('sw-matcher-search-btn');
+        const rBtn = document.getElementById('sw-matcher-reset-btn');
+        if (sBtn && sInput) sBtn.onclick = () => renderMatches(sInput.value);
+        if (sInput) sInput.onkeydown = (e) => { if (e.key === 'Enter') renderMatches(sInput.value); };
+        if (rBtn) rBtn.onclick = () => renderMatches('');
+    };
+
+    renderMatches('');
     modal.style.display = 'flex';
 }
 
@@ -9052,6 +9176,12 @@ function initSiteWalkdownTab() {
     const btnAdd = document.getElementById('btn-add-site-punch');
     if (btnAdd) {
         btnAdd.addEventListener('click', () => openSitePunchModal(null));
+    }
+
+    // Auto-Check / Reconcile against Official CMS button
+    const btnCheckCms = document.getElementById('btn-sw-check-cms');
+    if (btnCheckCms) {
+        btnCheckCms.addEventListener('click', scanAllSiteFindingsAgainstCms);
     }
 
     // Filter CMS Status buttons
