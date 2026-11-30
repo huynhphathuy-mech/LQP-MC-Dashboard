@@ -1,6 +1,29 @@
 {
-  "updatedAt": "2026-11-30 07:47:33 (VN)",
+  "updatedAt": "2026-11-30 08:08:13 (VN)",
   "siteWalkdownPunches": [
+    {
+      "id": "SW-1796000891952",
+      "tagNo": "CLQU-CR-9101",
+      "equipName": "Pedestal Crane",
+      "cmsPunchTag": "CLQU-CR-9101",
+      "punchNo": "SW-007",
+      "tagDesc": "Pedestal Crane Package",
+      "sys": "CLQU-91",
+      "subsys": "CLQU-91-01",
+      "pkgName": "PQ-CPC0-MEC005-Pedestal Cranes",
+      "disc": "MECHANICAL",
+      "phase": "LQ-OSD",
+      "cat": "B",
+      "status": "OPEN",
+      "cmsStatus": "PENDING_CMS",
+      "officialCmsPunchNo": "",
+      "desc": "Missing Grab Bag (Pedestal Crane)",
+      "actionBy": "MDR/VENDOR",
+      "openDate": "2026-11-30",
+      "closeDate": "",
+      "expDate": "2026-12-04",
+      "createdAt": "2026-11-30T01:08:11.952Z"
+    },
     {
       "id": "SW-1795999651225",
       "tagNo": "CLQU-CR-9101",
