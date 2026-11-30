@@ -395,7 +395,38 @@ body.viewer-mode #btn-flash-add,
 body.viewer-mode label[for="ep-file-upload"],
 body.viewer-mode #btn-add-site-punch,
 body.viewer-mode label[for="sw-restore-input"],
-body.viewer-mode .admin-only-control {
+body.viewer-mode .admin-only-control,
+body.viewer-mode .sw-sticky-actions {
+    display: none !important;
+}
+
+.sw-sticky-actions {
+    position: sticky;
+    right: 0;
+    z-index: 4;
+    box-shadow: -4px 0 10px rgba(15, 23, 42, 0.14);
+}
+thead .sw-sticky-actions {
+    z-index: 6;
+}
+
+.sw-readonly-hint {
+    display: none;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.7rem;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+    font-size: 0.76rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+body.viewer-mode .sw-readonly-hint {
+    display: inline-flex !important;
+}
+body.admin-mode .sw-readonly-hint {
     display: none !important;
 }
 
