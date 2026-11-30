@@ -1,6 +1,29 @@
 {
-  "updatedAt": "2026-11-30 08:08:13 (VN)",
+  "updatedAt": "2026-11-30 13:27:29 (VN)",
   "siteWalkdownPunches": [
+    {
+      "id": "SW-1796020047788",
+      "tagNo": "CLQU-CR-9101",
+      "equipName": "Pedestal Crane",
+      "cmsPunchTag": "CLQU-CR-9101",
+      "punchNo": "SW-008",
+      "tagDesc": "Pedestal Crane Package",
+      "sys": "CLQU-91",
+      "subsys": "CLQU-91-01",
+      "pkgName": "PQ-CPC0-MEC005-Pedestal Cranes",
+      "disc": "MECHANICAL",
+      "phase": "LQ-CON",
+      "cat": "B",
+      "status": "OPEN",
+      "cmsStatus": "PENDING_CMS",
+      "officialCmsPunchNo": "",
+      "desc": "Safety handrail / lifeline wire rope terminations on CLQU-CR-9101 are currently fitted with only one (1) wire rope clip per end. Vendor to supply and install additional wire rope clips (minimum 2–3 clips per termination based on rope diameter, spaced at 6 × rope diameter).\nReference:\nSpecification PQ-CPC0-MEC-SPC-MPC-00005-00 (Rev. N01) – Sec. 3.2 (Table 3-2, Item 4: API RP 9B, Item 5: API RP 2D, Item 25: OSHA Standards), Sec. 5.13, and Sec. 6.3 (Safety in Designs, Doc. VNM-VPP1-MEC-SPC-EDG-0000-00022-00).",
+      "actionBy": "MDR/VENDOR",
+      "openDate": "2026-11-30",
+      "closeDate": "",
+      "expDate": "",
+      "createdAt": "2026-11-30T06:27:27.788Z"
+    },
     {
       "id": "SW-1796000891952",
       "tagNo": "CLQU-CR-9101",
@@ -211,7 +234,13 @@
   ],
   "manualItrA": [],
   "manualItrB": [],
-  "manualFtp": {},
+  "manualFtp": {
+    "PQ-CLQ0-CMS-PCD-MPC-50019-00": {
+      "manualDate": "",
+      "progress": 90,
+      "isManual": false
+    }
+  },
   "subsysSkylineDates": {
     "CLQU-67-02": {
       "targetDate": "2026-10-15",
