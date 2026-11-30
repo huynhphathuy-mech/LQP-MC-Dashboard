@@ -1,6 +1,29 @@
 {
-  "updatedAt": "2026-11-27 13:36:31 (VN)",
+  "updatedAt": "2026-11-30 07:47:33 (VN)",
   "siteWalkdownPunches": [
+    {
+      "id": "SW-1795999651225",
+      "tagNo": "CLQU-CR-9101",
+      "equipName": "Pedestal Crane",
+      "cmsPunchTag": "CLQU-CR-9101",
+      "punchNo": "SW-006",
+      "tagDesc": "Pedestal Crane Package",
+      "sys": "CLQU-91",
+      "subsys": "CLQU-91-01",
+      "pkgName": "PQ-CPC0-MEC005-Pedestal Cranes",
+      "disc": "MECHANICAL",
+      "phase": "LQ-CON",
+      "cat": "B",
+      "status": "OPEN",
+      "cmsStatus": "PENDING_CMS",
+      "officialCmsPunchNo": "",
+      "desc": "Missing Quick Descending Device (Pedestal Crane)",
+      "actionBy": "MDR/VENDOR",
+      "openDate": "2026-11-30",
+      "closeDate": "",
+      "expDate": "2026-12-04",
+      "createdAt": "2026-11-30T00:47:31.225Z"
+    },
     {
       "id": "SW-1795493551831",
       "tagNo": "CLQU-T-5802",
@@ -163,44 +186,7 @@
       "respType": "red"
     }
   ],
-  "manualItrA": [
-    {
-      "sys": "58",
-      "subsys": "CLQU-58-05",
-      "subsysDesc": "Potable Water Storage & Pump",
-      "disc": "MECHANICAL",
-      "formNo": "M01-A",
-      "tag": "CLQU-T-5801A",
-      "tagDesc": "POTABLE WATER STORAGE TANK A",
-      "dateStr": "2026-11-27",
-      "compDate": "2026-11-27",
-      "isManual": true
-    },
-    {
-      "sys": "58",
-      "subsys": "CLQU-58-05",
-      "subsysDesc": "Potable Water Storage & Pump",
-      "disc": "MECHANICAL",
-      "formNo": "M01-A",
-      "tag": "CLQU-T-5801B",
-      "tagDesc": "POTABLE WATER STORAGE TANK B",
-      "dateStr": "2026-11-27",
-      "compDate": "2026-11-27",
-      "isManual": true
-    },
-    {
-      "sys": "58",
-      "subsys": "CLQU-58-07",
-      "subsysDesc": "Washdown Water Storage & Booster Pump",
-      "disc": "MECHANICAL",
-      "formNo": "M01-A",
-      "tag": "CLQU-T-5802",
-      "tagDesc": "WASH DOWN WATER STORAGE TANK",
-      "dateStr": "2026-11-27",
-      "compDate": "2026-11-27",
-      "isManual": true
-    }
-  ],
+  "manualItrA": [],
   "manualItrB": [],
   "manualFtp": {},
   "subsysSkylineDates": {
