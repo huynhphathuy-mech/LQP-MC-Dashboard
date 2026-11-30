@@ -13,7 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="enhancements.css?v=2.1">
+    <link rel="stylesheet" href="enhancements.css?v=2.8">
 
     <!-- SheetJS for Excel Parsing -->
 
@@ -1945,6 +1945,16 @@
                         ➕ Add Site Finding
                     </button>
 
+                    <!-- Auto-Check / Reconcile against Official CMS Button -->
+                    <button type="button" id="btn-sw-check-cms" class="btn-primary admin-only-control" style="background: #f59e0b; border: none; padding: 0.45rem 0.9rem; font-size: 0.8rem; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; color: #0f172a; font-weight: 800;" title="Scan all Site Walkdown findings against latest PTSC CMS Punchlist">
+                        🔍 Check CMS
+                    </button>
+
+                    <!-- Read-Only Hint Pill (visible only in Viewer Mode) -->
+                    <span id="sw-readonly-hint" class="sw-readonly-hint" onclick="if(typeof openAdminModal==='function') openAdminModal();" title="Click to unlock Admin Mode">
+                        🔒 Bấm <b>Admin</b> để Thêm / Match CMS / Close / Sửa / Xóa
+                    </span>
+
                     <!-- Filter CMS Status -->
                     <div class="btn-group" style="display: flex; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff;">
                         <button type="button" id="sw-filter-all" class="punch-tab-btn" style="padding: 0.35rem 0.7rem; font-size: 0.78rem; background: #0ea5e9; color: #fff; border: none; cursor: pointer; font-weight: 600;">All</button>
@@ -2014,7 +2024,7 @@
                             <th style="width: 95px; text-align: center;">OPEN DATE</th>
                             <th style="width: 95px; text-align: center;">CLOSED DATE</th>
                             <th style="width: 95px; text-align: center;">EXPECTED DATE</th>
-                            <th style="width: 90px; text-align: center;">ACTIONS</th>
+                            <th class="sw-sticky-actions" style="width: 145px; text-align: center; background: #0b1329; color: #38bdf8;">ACTIONS</th>
                         </tr>
                     </thead>
                     <tbody id="sw-tbody">
@@ -3435,8 +3445,8 @@
 
     <script src="data.js"></script>
     <script src="manual_data.js"></script>
-    <script src="app.js?v=2.7"></script>
-    <script src="enhancements.js?v=2.7"></script>
+    <script src="app.js?v=2.8"></script>
+    <script src="enhancements.js?v=2.8"></script>
 
 </body>
 
