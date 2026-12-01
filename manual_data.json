@@ -1,6 +1,29 @@
 {
-  "updatedAt": "2026-12-01 08:58:37 (VN)",
+  "updatedAt": "2026-12-01 11:44:23 (VN)",
   "siteWalkdownPunches": [
+    {
+      "id": "SW-1796100261647",
+      "tagNo": "CLQU-CR-9101",
+      "equipName": "Pedestal Crane",
+      "cmsPunchTag": "CLQU-CR-9101",
+      "punchNo": "SW-010",
+      "tagDesc": "Pedestal Crane Package",
+      "sys": "CLQU-91",
+      "subsys": "CLQU-91-01",
+      "pkgName": "PQ-CPC0-MEC005-Pedestal Cranes",
+      "disc": "MECHANICAL",
+      "phase": "LQ-CON",
+      "cat": "B",
+      "status": "OPEN",
+      "cmsStatus": "PENDING_CMS",
+      "officialCmsPunchNo": "",
+      "desc": "Missing Hose and Nozzle of Fuel Hose Reel",
+      "actionBy": "MDR/VENDOR",
+      "openDate": "2026-12-01",
+      "closeDate": "",
+      "expDate": "",
+      "createdAt": "2026-12-01T04:44:21.647Z"
+    },
     {
       "id": "SW-1796090315875",
       "tagNo": "CLQU-CR-9101",
