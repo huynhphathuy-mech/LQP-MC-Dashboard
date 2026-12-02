@@ -1,10 +1,10 @@
 {
   "updateDate": "2026-12-02",
-  "updatedAt": "2026-12-02 08:12:52 (VN)",
+  "updatedAt": "2026-12-02 13:14:08 (VN)",
   "syncSource": "Auto-Sync PTSC PMS",
   "summary": {
     "itrA": {
-      "done": 2179,
+      "done": 2206,
       "total": 15270
     },
     "itrB": {
@@ -13,18 +13,18 @@
     },
     "punchA": {
       "done": 146,
-      "total": 200
+      "total": 202
     },
     "punchB": {
       "done": 643,
-      "total": 1283
+      "total": 1285
     },
     "punchC": {
       "done": 572,
-      "total": 859
+      "total": 860
     },
     "dac": {
-      "done": 39,
+      "done": 41,
       "total": 804
     },
     "cssc": {
