@@ -1,10 +1,10 @@
 {
   "updateDate": "2026-12-03",
-  "updatedAt": "2026-12-03 13:57:26 (VN)",
-  "syncSource": "Daily Auto-Sync (GitHub Actions)",
+  "updatedAt": "2026-12-03 18:54:32 (VN)",
+  "syncSource": "Auto-Sync PTSC PMS",
   "summary": {
     "itrA": {
-      "done": 2240,
+      "done": 2285,
       "total": 15294
     },
     "itrB": {
@@ -13,18 +13,18 @@
     },
     "punchA": {
       "done": 148,
-      "total": 212
+      "total": 215
     },
     "punchB": {
       "done": 649,
-      "total": 1308
+      "total": 1316
     },
     "punchC": {
       "done": 578,
       "total": 874
     },
     "dac": {
-      "done": 44,
+      "done": 45,
       "total": 804
     },
     "cssc": {
