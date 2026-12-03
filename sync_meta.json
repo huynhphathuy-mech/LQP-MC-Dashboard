@@ -1,7 +1,7 @@
 {
   "updateDate": "2026-12-03",
-  "updatedAt": "2026-12-03 13:27:37 (VN)",
-  "syncSource": "Auto-Sync PTSC PMS",
+  "updatedAt": "2026-12-03 13:57:26 (VN)",
+  "syncSource": "Daily Auto-Sync (GitHub Actions)",
   "summary": {
     "itrA": {
       "done": 2240,
