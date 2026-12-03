@@ -1,6 +1,29 @@
 {
-  "updatedAt": "2026-12-01 11:44:23 (VN)",
+  "updatedAt": "2026-12-03 19:01:21 (VN)",
   "siteWalkdownPunches": [
+    {
+      "id": "SW-1796299279886",
+      "tagNo": "CLQU-CR-9101",
+      "equipName": "Pedestal Crane",
+      "cmsPunchTag": "CLQU-CR-9101",
+      "punchNo": "SW-011",
+      "tagDesc": "Pedestal Crane Package",
+      "sys": "CLQU-91",
+      "subsys": "CLQU-91-01",
+      "pkgName": "PQ-CPC0-MEC005-Pedestal Cranes",
+      "disc": "MECHANICAL",
+      "phase": "LQ-CON",
+      "cat": "B",
+      "status": "OPEN",
+      "cmsStatus": "PENDING_CMS",
+      "officialCmsPunchNo": "",
+      "desc": "Missing Grease Tray Drains into Pedestal",
+      "actionBy": "MDR/VENDOR",
+      "openDate": "2026-12-03",
+      "closeDate": "",
+      "expDate": "",
+      "createdAt": "2026-12-03T12:01:19.886Z"
+    },
     {
       "id": "SW-1796100261647",
       "tagNo": "CLQU-CR-9101",
