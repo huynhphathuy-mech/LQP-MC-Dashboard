@@ -1,11 +1,11 @@
 {
-  "updateDate": "2026-12-03",
-  "updatedAt": "2026-12-03 18:54:32 (VN)",
+  "updateDate": "2026-12-04",
+  "updatedAt": "2026-12-04 08:16:55 (VN)",
   "syncSource": "Auto-Sync PTSC PMS",
   "summary": {
     "itrA": {
       "done": 2285,
-      "total": 15294
+      "total": 15296
     },
     "itrB": {
       "done": 18,
