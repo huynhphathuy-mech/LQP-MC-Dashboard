@@ -234,19 +234,31 @@ function applyLoadedData(dataObj, updateDateStr) {
 async function loadDefaultData() {
     let loaded = false;
 
-    // 1. Try to fetch data.json (works on GitHub Pages or local HTTP server)
-    try {
-        const response = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-        if (response.ok) {
-            const jsonData = await response.json();
-            if (jsonData && jsonData.data) {
-                applyLoadedData(jsonData.data, jsonData.updatedAt || jsonData.updateDate);
-                saveToDB('global_mc_data', jsonData);
-                loaded = true;
-                return;
+    // 1. Try to fetch freshest data.json from GitHub raw first (on http/https), fallback to local data.json
+    if (window.location.protocol.startsWith('http')) {
+        const bust = 't=' + Date.now();
+        const urls = [
+            'https://raw.githubusercontent.com/huynhphathuy-mech/LQP-MC-Dashboard/main/data.json?' + bust,
+            'data.json?' + bust
+        ];
+        for (const u of urls) {
+            try {
+                const response = await fetch(u, { cache: 'no-store' });
+                if (response.ok) {
+                    const jsonData = await response.json();
+                    if (jsonData && jsonData.data) {
+                        window.__loadedCloudUpdatedAt = jsonData.updatedAt || jsonData.updateDate || '';
+                        applyLoadedData(jsonData.data, jsonData.updatedAt || jsonData.updateDate);
+                        saveToDB('global_mc_data', jsonData);
+                        loaded = true;
+                        return;
+                    }
+                }
+            } catch (e) {
+                // try next url
             }
         }
-    } catch (e) {
+    } else {
         console.log("fetch('data.json') unavailable on file:// protocol. Checking local preloaded or IndexedDB cache...");
     }
 
