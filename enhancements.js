@@ -31,6 +31,15 @@
     let ghSaveTimer = null;
     let latestUpdatedAt = "";
     let latestSyncSource = "";
+    let lastManualUpdatedAt = "";
+    let lastMetaCheckMs = 0;
+    let isSyncRunning = false;
+
+    function extractIsoTs(str) {
+        if (!str) return "";
+        const m = String(str).match(/\d{4}-\d{2}-\d{2}(?:\s+\d{2}:\d{2}:\d{2})?/);
+        return m ? m[0] : "";
+    }
 
     // =========================================================================
     // TOAST NOTIFICATIONS
@@ -461,6 +470,8 @@
     // LIVE SYNC DATA BUTTON (WORKS IDENTICALLY ON BOTH GITHUB PAGES & LOCAL index.html!)
     // =========================================================================
     async function syncLatestFromCloud(silent = false) {
+        if (isSyncRunning) return false;
+        isSyncRunning = true;
         const btn = document.getElementById("btn-sync-cloud");
         if (btn) { btn.disabled = true; btn.innerHTML = "⏳ Syncing..."; }
         try {
@@ -494,13 +505,21 @@
 
             latestUpdatedAt = mainJson.updatedAt || mainJson.updateDate || "";
             latestSyncSource = mainJson.syncSource || "GitHub Cloud";
-
-            window.GLOBAL_MC_DATA = mainJson.data;
-            if (manJson) {
-                mergeManualIntoGlobalData(manJson);
+            if (manJson && manJson.updatedAt) {
+                lastManualUpdatedAt = manJson.updatedAt;
             }
-            if (typeof applyLoadedData === "function") {
-                applyLoadedData(window.GLOBAL_MC_DATA, latestUpdatedAt);
+
+            window.__isApplyingCloudSync = true;
+            try {
+                window.GLOBAL_MC_DATA = mainJson.data;
+                if (manJson) {
+                    mergeManualIntoGlobalData(manJson);
+                }
+                if (typeof applyLoadedData === "function") {
+                    applyLoadedData(window.GLOBAL_MC_DATA, latestUpdatedAt);
+                }
+            } finally {
+                window.__isApplyingCloudSync = false;
             }
             if (typeof renderSiteWalkdownTab === "function") {
                 renderSiteWalkdownTab();
@@ -525,10 +544,67 @@
             }
             return false;
         } finally {
+            isSyncRunning = false;
             if (btn) { btn.disabled = false; btn.innerHTML = "🔄 Sync Data"; }
         }
     }
     window.syncLatestFromCloud = syncLatestFromCloud;
+
+    // Lightweight background watcher (polls 0.7KB sync_meta.json every 3 min & on tab focus)
+    async function checkAndAutoSyncIfNewer(isInitial = false) {
+        if (isSyncRunning || ghSaveTimer) return;
+        const now = Date.now();
+        if (!isInitial && now - lastMetaCheckMs < 20000) return;
+        lastMetaCheckMs = now;
+
+        try {
+            const bust = `t=${now}`;
+            const rawBase = `https://raw.githubusercontent.com/${activeGhConfig.owner}/${activeGhConfig.repo}/${activeGhConfig.branch}/`;
+            const [resMeta, resMan] = await Promise.all([
+                fetch(`${rawBase}sync_meta.json?${bust}`, { cache: "no-store" }).catch(() => null),
+                fetch(`${rawBase}manual_data.json?${bust}`, { cache: "no-store" }).catch(() => null)
+            ]);
+
+            if (!resMeta || !resMeta.ok) {
+                if (isInitial && !window.GLOBAL_MC_DATA) {
+                    await syncLatestFromCloud(true);
+                }
+                return;
+            }
+
+            const meta = await resMeta.json();
+            const remoteTs = extractIsoTs(meta && (meta.updatedAt || meta.updateDate));
+            const localTs = extractIsoTs(latestUpdatedAt);
+
+            // If remote PMS dataset is newer (or nothing loaded yet), fetch full data.json automatically
+            if (!window.GLOBAL_MC_DATA || (remoteTs && (!localTs || remoteTs > localTs))) {
+                const ok = await syncLatestFromCloud(true);
+                if (ok && !isInitial) {
+                    showToast(`🔄 Auto-synced new PMS data (${latestUpdatedAt})`, "success", 4000);
+                }
+                return;
+            }
+
+            // Otherwise data.json is already up-to-date; ensure manual_data.json is merged & fresh
+            if (resMan && resMan.ok) {
+                const manJson = await resMan.json();
+                const remoteManTs = (manJson && manJson.updatedAt) || "";
+                if (isInitial || (!isAdminUnlocked && remoteManTs && remoteManTs !== lastManualUpdatedAt)) {
+                    lastManualUpdatedAt = remoteManTs;
+                    if (window.GLOBAL_MC_DATA) {
+                        mergeManualIntoGlobalData(manJson);
+                        if (typeof recalculateMasterCounts === "function") recalculateMasterCounts();
+                        if (typeof recalculatePrecomMasterCounts === "function") recalculatePrecomMasterCounts();
+                        if (typeof renderSiteWalkdownTab === "function") renderSiteWalkdownTab();
+                        renderExecutiveSummary();
+                        updateTimestampBadge();
+                    }
+                }
+            }
+        } catch (e) {
+            // Silent ignore when offline
+        }
+    }
 
     function updateTimestampBadge() {
         const el = document.getElementById("header-updated-text");
@@ -1131,6 +1207,12 @@
             window.__enhWrappedApply = true;
             const origApply = window.applyLoadedData;
             window.applyLoadedData = function (dataObj, updateDateStr) {
+                const incomingTs = extractIsoTs(updateDateStr);
+                const currentTs = extractIsoTs(latestUpdatedAt);
+                // Prevent a slower/cached response from overwriting newer cloud data already in memory
+                if (!window.__isApplyingCloudSync && currentTs && incomingTs && incomingTs < currentTs && window.GLOBAL_MC_DATA) {
+                    return;
+                }
                 if (updateDateStr && String(updateDateStr).includes("(VN)")) {
                     latestUpdatedAt = updateDateStr;
                 } else if (window.PRELOADED_MC_DATA && window.PRELOADED_MC_DATA.updatedAt && !latestUpdatedAt) {
@@ -1229,15 +1311,29 @@
         wrapAppLifecycle();
         attachColumnResizers();
 
-        // Always sync latest data.json + manual_data.json from GitHub on BOTH GitHub Pages & local index.html
-        // (automatically falls back to local data.js + manual_data.js if offline)
+        // Initial smart check + automatic live background polling (every 3 min & on tab focus)
         setTimeout(async () => {
-            const ok = await syncLatestFromCloud(true);
-            if (!ok && window.GLOBAL_MC_DATA) {
+            await checkAndAutoSyncIfNewer(true);
+            if (window.GLOBAL_MC_DATA) {
                 renderExecutiveSummary();
                 updateTimestampBadge();
             }
         }, 300);
+
+        setInterval(() => {
+            if (!document.hidden) {
+                checkAndAutoSyncIfNewer(false);
+            }
+        }, 180000);
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) {
+                checkAndAutoSyncIfNewer(false);
+            }
+        });
+        window.addEventListener("focus", () => {
+            checkAndAutoSyncIfNewer(false);
+        });
     }
 
     if (document.readyState === "loading") {
