@@ -186,10 +186,10 @@ def login_pms(page, username, password, debug_dir):
 def select_lq_facilities(page, debug_dir, report_key, target_facilities=None):
     """Opens FacilityCode modal, selects target facilities, clicks SELECT."""
     facilities = target_facilities or TARGET_FACILITIES
-    # Wait for the VISIBLE FacilityCode input on the current active view
+    # Wait for the VISIBLE FacilityCode input on the current active view (up to 60s during peak hours)
     fac_input = page.locator("input[aria-label='FacilityCode']:visible, input[aria-label*='Facility' i]:visible").first
     try:
-        fac_input.wait_for(state="visible", timeout=20000)
+        fac_input.wait_for(state="visible", timeout=60000)
     except Exception:
         save_debug(page, debug_dir, f"{report_key}_no_facility_input")
         raise RuntimeError(f"Visible FacilityCode input not found on {report_key}")
@@ -311,36 +311,59 @@ def select_lq_facilities(page, debug_dir, report_key, target_facilities=None):
     page.wait_for_timeout(1200)
 
 
-def download_single_report(page, report, output_dir, debug_dir):
+def download_single_report(page, report, output_dir, debug_dir, force_url=False):
     key = report["key"]
     menu_text = report["menu_text"]
     out_path = os.path.join(output_dir, report["filename"])
     print(f"\n==> Downloading [{menu_text}] -> {report['filename']}")
 
-    # Navigate via exact sidebar menu click (most reliable in Blazor SPA)
-    menu_link = page.get_by_text(menu_text, exact=True).first
-    if menu_link.count() > 0 and menu_link.is_visible():
-        menu_link.click()
+    if force_url:
+        print(f"    [Retry] Navigating directly to {report['url_path']} ...")
+        page.goto(f"{PMS_BASE_URL}{report['url_path']}", wait_until="domcontentloaded", timeout=60000)
+        wait_blazor_ready(page, timeout_ms=60000)
     else:
-        view_toggle = page.get_by_text("View", exact=True).first
-        if view_toggle.count() > 0 and view_toggle.is_visible():
-            view_toggle.click()
-            page.wait_for_timeout(800)
+        # Navigate via exact sidebar menu click (most reliable in Blazor SPA)
         menu_link = page.get_by_text(menu_text, exact=True).first
         if menu_link.count() > 0 and menu_link.is_visible():
             menu_link.click()
         else:
-            page.goto(f"{PMS_BASE_URL}{report['url_path']}", wait_until="domcontentloaded", timeout=45000)
-            wait_blazor_ready(page)
+            view_toggle = page.get_by_text("View", exact=True).first
+            if view_toggle.count() > 0 and view_toggle.is_visible():
+                view_toggle.click()
+                page.wait_for_timeout(800)
+            menu_link = page.get_by_text(menu_text, exact=True).first
+            if menu_link.count() > 0 and menu_link.is_visible():
+                menu_link.click()
+            else:
+                page.goto(f"{PMS_BASE_URL}{report['url_path']}", wait_until="domcontentloaded", timeout=60000)
+                wait_blazor_ready(page, timeout_ms=60000)
 
     page.wait_for_timeout(2500)
+
+    # Fallback if Blazor SPA route spinner stalls for >25s after sidebar click
+    fac_probe = page.locator("input[aria-label='FacilityCode']:visible, input[aria-label*='Facility' i]:visible").first
+    try:
+        fac_probe.wait_for(state="visible", timeout=25000)
+    except Exception:
+        print(f"    [WARN] {menu_text} view slow to render after click; reloading direct URL...")
+        page.goto(f"{PMS_BASE_URL}{report['url_path']}", wait_until="domcontentloaded", timeout=60000)
+        wait_blazor_ready(page, timeout_ms=60000)
+        page.wait_for_timeout(2500)
+        # Handle 'NEXT >' screen if direct URL reload prompts project selection
+        next_btn = page.locator("button:has-text('NEXT'), button:has-text('Next'), a:has-text('NEXT')").first
+        if next_btn.count() > 0 and next_btn.is_visible():
+            next_btn.click()
+            wait_blazor_ready(page, timeout_ms=45000)
+            page.goto(f"{PMS_BASE_URL}{report['url_path']}", wait_until="domcontentloaded", timeout=60000)
+            wait_blazor_ready(page, timeout_ms=60000)
+            page.wait_for_timeout(2500)
 
     # Select target facilities for this report (LQ MODULE & LQ UTILITY, or LQ TOPSIDE for FTP)
     select_lq_facilities(page, debug_dir, key, report.get("facilities"))
 
     # Click Load Data
     load_btn = page.locator("button:has-text('Load Data'):visible, button:has-text('Load'):visible, button:has-text('Search'):visible").first
-    load_btn.wait_for(state="visible", timeout=15000)
+    load_btn.wait_for(state="visible", timeout=30000)
     load_btn.click()
     print("    Loading data from PMS...")
 
@@ -349,7 +372,7 @@ def download_single_report(page, report, output_dir, debug_dir):
     for spinner_sel in (".loading", ".spinner", ".progress", ".b-loading", ".mud-progress-linear"):
         try:
             if page.locator(spinner_sel).first.is_visible():
-                page.wait_for_selector(spinner_sel, state="hidden", timeout=90000)
+                page.wait_for_selector(spinner_sel, state="hidden", timeout=150000)
         except Exception:
             pass
     page.wait_for_timeout(2500)
@@ -449,7 +472,22 @@ def run_download(output_dir, headed=False):
         try:
             login_pms(page, username, password, debug_dir)
             for rep in REPORTS:
-                download_single_report(page, rep, output_dir, debug_dir)
+                max_attempts = 3
+                for attempt in range(1, max_attempts + 1):
+                    try:
+                        download_single_report(page, rep, output_dir, debug_dir, force_url=(attempt > 1))
+                        break
+                    except Exception as rep_exc:
+                        print(f"    [WARN] Attempt {attempt}/{max_attempts} failed for {rep['menu_text']}: {rep_exc}")
+                        if attempt >= max_attempts:
+                            raise
+                        time.sleep(5 * attempt)
+                        try:
+                            # Re-authenticate if session expired or bounced to login/NEXT screen
+                            if page.locator("input[type='password']:visible").count() > 0:
+                                login_pms(page, username, password, debug_dir)
+                        except Exception:
+                            pass
         except Exception as exc:
             save_debug(page, debug_dir, "fatal_error")
             print(f"[ERROR] PMS download failed: {exc}")
